@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>User Management System</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0b0d11;
+      --surface: #13161e;
+      --surface2: #1c2030;
+      --border: #252a3a;
+      --accent: #4f8bff;
+      --accent2: #7c3aed;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --text: #e8eaf0;
+      --muted: #6b7390;
+      --font-head: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── grid bg ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(79,139,255,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(79,139,255,.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(11,13,17,.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 32px;
+    }
+    .logo {
+      font-family: var(--font-head);
+      font-size: 1.25rem; font-weight: 800;
+      letter-spacing: -.5px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .logo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .header-stats { display: flex; gap: 24px; }
+    .stat { text-align: center; }
+    .stat-val { font-size: 1.1rem; font-weight: 500; color: var(--accent); }
+    .stat-lbl { font-size: .65rem; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 1280px; margin: 0 auto; padding: 28px 24px; position: relative; z-index: 1; }
+
+    /* ── TOOLBAR ── */
+    .toolbar {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 22px; flex-wrap: wrap;
+    }
+    .search-wrap { position: relative; flex: 1; min-width: 200px; }
+    .search-wrap input {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--font-mono); font-size: .85rem;
+      padding: 10px 14px 10px 38px; border-radius: 8px; outline: none;
+      transition: border-color .2s;
+    }
+    .search-wrap input:focus { border-color: var(--accent); }
+    .search-wrap::before {
+      content: '⌕'; position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      color: var(--muted); font-size: 1.1rem; pointer-events: none;
+    }
+    select {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--font-mono); font-size: .8rem;
+      padding: 10px 14px; border-radius: 8px; outline: none; cursor: pointer;
+    }
+    .btn {
+      padding: 10px 18px; border-radius: 8px; font-family: var(--font-mono);
+      font-size: .82rem; font-weight: 500; cursor: pointer; border: none;
+      transition: all .2s; display: flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #3a74f0; box-shadow: 0 0 20px rgba(79,139,255,.35); }
+    .btn-danger { background: transparent; border: 1px solid var(--red); color: var(--red); }
+    .btn-danger:hover { background: var(--red); color: #fff; }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── TABLE ── */
+    .table-wrap {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--surface2); }
+    th {
+      padding: 13px 18px; text-align: left; font-size: .72rem;
+      text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+      font-weight: 500; white-space: nowrap;
+    }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable:hover { color: var(--accent); }
+    td { padding: 14px 18px; font-size: .83rem; border-top: 1px solid var(--border); vertical-align: middle; }
+    tr { transition: background .15s; }
+    tr:hover td { background: rgba(79,139,255,.04); }
+    tr.selected td { background: rgba(79,139,255,.08); }
+    .cb { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+    .avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .8rem; font-weight: 600; font-family: var(--font-head);
+      flex-shrink: 0;
+    }
+    .user-cell { display: flex; align-items: center; gap: 10px; }
+    .user-name { font-weight: 500; }
+    .user-email { font-size: .72rem; color: var(--muted); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 20px; font-size: .7rem; font-weight: 500;
+    }
+    .badge-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .badge.active   { background: rgba(34,197,94,.12);  color: var(--green);  }
+    .badge.active   .badge-dot { background: var(--green); }
+    .badge.inactive { background: rgba(239,68,68,.12);  color: var(--red);    }
+    .badge.inactive .badge-dot { background: var(--red); }
+    .badge.pending  { background: rgba(245,158,11,.12); color: var(--yellow); }
+    .badge.pending  .badge-dot { background: var(--yellow); }
+
+    .role-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 4px;
+      font-size: .7rem; font-weight: 500;
+    }
+    .role-Admin   { background: rgba(124,58,237,.2); color: #a78bfa; }
+    .role-Editor  { background: rgba(79,139,255,.15); color: var(--accent); }
+    .role-Viewer  { background: rgba(107,115,144,.15); color: var(--muted); }
+    .role-Manager { background: rgba(245,158,11,.15); color: var(--yellow); }
+
+    .action-btns { display: flex; gap: 6px; }
+    .icon-btn {
+      width: 30px; height: 30px; border-radius: 6px; border: none; cursor: pointer;
+      font-size: .85rem; display: flex; align-items: center; justify-content: center;
+      transition: all .15s;
+    }
+    .icon-btn.edit  { background: rgba(79,139,255,.12); color: var(--accent); }
+    .icon-btn.edit:hover  { background: var(--accent); color: #fff; }
+    .icon-btn.del   { background: rgba(239,68,68,.1); color: var(--red); }
+    .icon-btn.del:hover   { background: var(--red); color: #fff; }
+    .icon-btn.view  { background: rgba(34,197,94,.1); color: var(--green); }
+    .icon-btn.view:hover  { background: var(--green); color: #fff; }
+
+    /* ── PAGINATION ── */
+    .pagination {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-top: 1px solid var(--border);
+      font-size: .78rem; color: var(--muted); flex-wrap: wrap; gap: 10px;
+    }
+    .page-btns { display: flex; gap: 4px; }
+    .page-btn {
+      width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--border);
+      background: transparent; color: var(--muted); cursor: pointer; font-family: var(--font-mono);
+      font-size: .78rem; transition: all .15s;
+    }
+    .page-btn:hover, .page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* ── MODAL ── */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.65); backdrop-filter: blur(4px);
+      z-index: 200; display: none; align-items: center; justify-content: center;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; width: 520px; max-width: 95vw; max-height: 90vh;
+      overflow-y: auto; padding: 28px;
+      animation: slideUp .25s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .modal-title {
+      font-family: var(--font-head); font-size: 1.2rem; font-weight: 700;
+      margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .close-btn {
+      background: transparent; border: none; color: var(--muted); font-size: 1.3rem;
+      cursor: pointer; line-height: 1; padding: 2px;
+    }
+    .close-btn:hover { color: var(--text); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .form-group input, .form-group select {
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--font-mono); font-size: .85rem;
+      padding: 10px 12px; border-radius: 8px; outline: none; transition: border-color .2s; width: 100%;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+    .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed; bottom: 28px; right: 28px; z-index: 300;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast-item {
+      background: var(--surface2); border: 1px solid var(--border);
+      padding: 12px 18px; border-radius: 10px; font-size: .82rem;
+      display: flex; align-items: center; gap: 10px;
+      animation: toastIn .3s ease; min-width: 240px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    }
+    @keyframes toastIn { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .toast-icon { font-size: 1rem; }
+
+    /* ── DETAIL PANEL ── */
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+    .detail-item { background: var(--surface2); border-radius: 8px; padding: 12px 14px; }
+    .detail-label { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+    .detail-val { font-size: .88rem; }
+
+    /* ── EMPTY STATE ── */
+    .empty {
+      text-align: center; padding: 60px 20px; color: var(--muted);
+    }
+    .empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+    .empty-msg { font-size: .9rem; }
+
+    /* ── BULK BAR ── */
+    .bulk-bar {
+      display: none; background: var(--accent); color: #fff;
+      padding: 10px 18px; border-radius: 8px; align-items: center; gap: 12px;
+      font-size: .83rem; margin-bottom: 14px;
+    }
+    .bulk-bar.show { display: flex; }
+    .bulk-bar .spacer { flex: 1; }
+
+    @media (max-width: 700px) {
+      .form-grid { grid-template-columns: 1fr; }
+      th:nth-child(4), td:nth-child(4),
+      th:nth-child(5), td:nth-child(5) { display: none; }
+      .header-stats { gap: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo"><div class="logo-dot"></div> UserMS</div>
+  <div class="header-stats">
+    <div class="stat"><div class="stat-val" id="hTotal">0</div><div class="stat-lbl">Total</div></div>
+    <div class="stat"><div class="stat-val" id="hActive" style="color:var(--green)">0</div><div class="stat-lbl">Active</div></div>
+    <div class="stat"><div class="stat-val" id="hAdmins" style="color:#a78bfa">0</div><div class="stat-lbl">Admins</div></div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div class="container">
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Search by name, email, role…" oninput="applyFilters()"/>
+    </div>
+    <select id="roleFilter" onchange="applyFilters()">
+      <option value="">All Roles</option>
+      <option>Admin</option><option>Editor</option><option>Viewer</option><option>Manager</option>
+    </select>
+    <select id="statusFilter" onchange="applyFilters()">
+      <option value="">All Status</option>
+      <option>active</option><option>inactive</option><option>pending</option>
+    </select>
+    <button class="btn btn-primary" onclick="openModal()">＋ Add User</button>
+  </div>
+
+  <!-- BULK BAR -->
+  <div class="bulk-bar" id="bulkBar">
+    <span id="bulkCount">0 selected</span>
+    <div class="spacer"></div>
+    <button class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.3)" onclick="bulkStatus('active')">✓ Activate</button>
+    <button class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.3)" onclick="bulkStatus('inactive')">✕ Deactivate</button>
+    <button class="btn btn-danger" style="background:rgba(0,0,0,.2);color:#fca5a5;border-color:rgba(239,68,68,.4)" onclick="bulkDelete()">🗑 Delete</button>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th><input type="checkbox" class="cb" id="checkAll" onchange="toggleAll(this)"/></th>
+          <th class="sortable" onclick="sortBy('name')">User ▾</th>
+          <th class="sortable" onclick="sortBy('role')">Role</th>
+          <th class="sortable" onclick="sortBy('status')">Status</th>
+          <th class="sortable" onclick="sortBy('department')">Dept</th>
+          <th class="sortable" onclick="sortBy('joined')">Joined</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div class="pagination" id="paginationBar"></div>
+  </div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="overlay" id="formOverlay">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="modalTitle">Add New User</span>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>First Name *</label>
+        <input id="fFirst" placeholder="John"/>
+      </div>
+      <div class="form-group">
+        <label>Last Name *</label>
+        <input id="fLast" placeholder="Doe"/>
+      </div>
+      <div class="form-group full">
+        <label>Email *</label>
+        <input id="fEmail" type="email" placeholder="john@example.com"/>
+      </div>
+      <div class="form-group">
+        <label>Role *</label>
+        <select id="fRole">
+          <option>Admin</option><option>Editor</option><option>Viewer</option><option>Manager</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="fStatus">
+          <option>active</option><option>inactive</option><option>pending</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Department</label>
+        <select id="fDept">
+          <option>Engineering</option><option>Design</option><option>Marketing</option>
+          <option>Sales</option><option>HR</option><option>Finance</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Phone</label>
+        <input id="fPhone" placeholder="+91 98765 43210"/>
+      </div>
+      <div class="form-group full">
+        <label>Address</label>
+        <input id="fAddr" placeholder="City, Country"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUser()">Save User</button>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW MODAL -->
+<div class="overlay" id="viewOverlay">
+  <div class="modal">
+    <div class="modal-title">
+      <span>User Details</span>
+      <button class="close-btn" onclick="closeView()">✕</button>
+    </div>
+    <div id="viewContent"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeView()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const COLORS = ['#4f8bff','#7c3aed','#22c55e','#f59e0b','#ec4899','#14b8a6','#f97316'];
+const colorOf = s => COLORS[s.charCodeAt(0) % COLORS.length];
+
+let users = [
+  {id:1, first:'Arjun',   last:'Sharma',    email:'arjun@corp.io',    role:'Admin',   status:'active',   dept:'Engineering', phone:'+91 98111 11111', addr:'Hyderabad, India',  joined:'2023-03-15'},
+  {id:2, first:'Priya',   last:'Nair',      email:'priya@corp.io',    role:'Editor',  status:'active',   dept:'Design',       phone:'+91 98222 22222', addr:'Bangalore, India',  joined:'2023-06-22'},
+  {id:3, first:'Rahul',   last:'Verma',     email:'rahul@corp.io',    role:'Viewer',  status:'inactive', dept:'Marketing',    phone:'+91 98333 33333', addr:'Mumbai, India',     joined:'2022-11-10'},
+  {id:4, first:'Sanya',   last:'Gupta',     email:'sanya@corp.io',    role:'Manager', status:'active',   dept:'HR',           phone:'+91 98444 44444', addr:'Delhi, India',      joined:'2023-01-08'},
+  {id:5, first:'Vikram',  last:'Iyer',      email:'vikram@corp.io',   role:'Admin',   status:'pending',  dept:'Finance',      phone:'+91 98555 55555', addr:'Chennai, India',    joined:'2024-02-19'},
+  {id:6, first:'Meera',   last:'Pillai',    email:'meera@corp.io',    role:'Editor',  status:'active',   dept:'Sales',        phone:'+91 98666 66666', addr:'Kochi, India',      joined:'2023-09-03'},
+  {id:7, first:'Aditya',  last:'Rao',       email:'aditya@corp.io',   role:'Viewer',  status:'active',   dept:'Engineering',  phone:'+91 98777 77777', addr:'Pune, India',       joined:'2023-12-01'},
+  {id:8, first:'Kavya',   last:'Reddy',     email:'kavya@corp.io',    role:'Manager', status:'inactive', dept:'Design',       phone:'+91 98888 88888', addr:'Hyderabad, India',  joined:'2022-07-14'},
+  {id:9, first:'Rohan',   last:'Malhotra',  email:'rohan@corp.io',    role:'Editor',  status:'active',   dept:'Marketing',    phone:'+91 98999 99999', addr:'Jaipur, India',     joined:'2024-04-05'},
+  {id:10,first:'Deepa',   last:'Singh',     email:'deepa@corp.io',    role:'Admin',   status:'active',   dept:'Finance',      phone:'+91 97111 11111', addr:'Lucknow, India',    joined:'2023-05-20'},
+  {id:11,first:'Nikhil',  last:'Joshi',     email:'nikhil@corp.io',   role:'Viewer',  status:'pending',  dept:'Sales',        phone:'+91 97222 22222', addr:'Ahmedabad, India',  joined:'2024-01-11'},
+  {id:12,first:'Shreya',  last:'Bose',      email:'shreya@corp.io',   role:'Editor',  status:'active',   dept:'HR',           phone:'+91 97333 33333', addr:'Kolkata, India',    joined:'2023-08-30'},
+];
+let nextId = 13;
+
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let filtered = [...users];
+let selected = new Set();
+let currentPage = 1;
+const PER_PAGE = 8;
+let sortKey = 'name'; let sortAsc = true;
+let editingId = null;
+
+// ─── RENDER ─────────────────────────────────────────────────────────────────
+function render() {
+  updateHeader();
+  const start = (currentPage-1)*PER_PAGE;
+  const page  = filtered.slice(start, start+PER_PAGE);
+  const tbody = document.getElementById('tableBody');
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="empty-icon">🔍</div><div class="empty-msg">No users found</div></div></td></tr>`;
+    document.getElementById('paginationBar').innerHTML = '';
+    return;
+  }
+
+  tbody.innerHTML = page.map(u => {
+    const init = (u.first[0]+u.last[0]).toUpperCase();
+    const col   = colorOf(u.first);
+    const sel   = selected.has(u.id);
+    const dj    = new Date(u.joined).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    return `
+    <tr class="${sel?'selected':''}">
+      <td><input type="checkbox" class="cb" ${sel?'checked':''} onchange="toggleSelect(${u.id},this)"/></td>
+      <td>
+        <div class="user-cell">
+          <div class="avatar" style="background:${col}22;color:${col}">${init}</div>
+          <div><div class="user-name">${u.first} ${u.last}</div><div class="user-email">${u.email}</div></div>
+        </div>
+      </td>
+      <td><span class="role-badge role-${u.role}">${u.role}</span></td>
+      <td><span class="badge ${u.status}"><span class="badge-dot"></span>${u.status}</span></td>
+      <td>${u.dept}</td>
+      <td>${dj}</td>
+      <td>
+        <div class="action-btns">
+          <button class="icon-btn view" onclick="viewUser(${u.id})" title="View">👁</button>
+          <button class="icon-btn edit" onclick="editUser(${u.id})" title="Edit">✎</button>
+          <button class="icon-btn del"  onclick="deleteUser(${u.id})" title="Delete">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  renderPagination();
+  updateBulkBar();
+}
+
+function renderPagination() {
+  const total = Math.ceil(filtered.length / PER_PAGE);
+  const bar   = document.getElementById('paginationBar');
+  const start = (currentPage-1)*PER_PAGE+1;
+  const end   = Math.min(currentPage*PER_PAGE, filtered.length);
+
+  let pages = '';
+  for (let i=1; i<=total; i++) {
+    pages += `<button class="page-btn${i===currentPage?' active':''}" onclick="goPage(${i})">${i}</button>`;
+  }
+  bar.innerHTML = `
+    <span>Showing ${start}–${end} of ${filtered.length} users</span>
+    <div class="page-btns">
+      <button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>
+      ${pages}
+      <button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===total?'disabled':''}>›</button>
+    </div>`;
+}
+
+function updateHeader() {
+  document.getElementById('hTotal').textContent  = users.length;
+  document.getElementById('hActive').textContent = users.filter(u=>u.status==='active').length;
+  document.getElementById('hAdmins').textContent = users.filter(u=>u.role==='Admin').length;
+}
+
+// ─── FILTERS & SORT ──────────────────────────────────────────────────────────
+function applyFilters() {
+  const q  = document.getElementById('searchInput').value.toLowerCase();
+  const rf = document.getElementById('roleFilter').value;
+  const sf = document.getElementById('statusFilter').value;
+
+  filtered = users.filter(u => {
+    const name = `${u.first} ${u.last}`.toLowerCase();
+    const matchQ  = !q  || name.includes(q) || u.email.toLowerCase().includes(q) || u.role.toLowerCase().includes(q) || u.dept.toLowerCase().includes(q);
+    const matchR  = !rf || u.role   === rf;
+    const matchS  = !sf || u.status === sf;
+    return matchQ && matchR && matchS;
+  });
+
+  sortFiltered();
+  currentPage = 1;
+  render();
+}
+
+function sortBy(key) {
+  if (sortKey === key) sortAsc = !sortAsc;
+  else { sortKey = key; sortAsc = true; }
+  sortFiltered(); render();
+}
+
+function sortFiltered() {
+  filtered.sort((a,b)=>{
+    let va = sortKey==='name' ? `${a.first}${a.last}` : a[sortKey] || '';
+    let vb = sortKey==='name' ? `${b.first}${b.last}` : b[sortKey] || '';
+    return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+  });
+}
+
+function goPage(p) {
+  const max = Math.ceil(filtered.length/PER_PAGE);
+  if (p<1||p>max) return;
+  currentPage = p; render();
+}
+
+// ─── SELECTION ────────────────────────────────────────────────────────────────
+function toggleSelect(id, el) {
+  el.checked ? selected.add(id) : selected.delete(id);
+  updateBulkBar(); render();
+}
+
+function toggleAll(el) {
+  const page = filtered.slice((currentPage-1)*PER_PAGE, currentPage*PER_PAGE);
+  page.forEach(u => el.checked ? selected.add(u.id) : selected.delete(u.id));
+  updateBulkBar(); render();
+}
+
+function updateBulkBar() {
+  const bar = document.getElementById('bulkBar');
+  if (selected.size) { bar.classList.add('show'); document.getElementById('bulkCount').textContent = `${selected.size} selected`; }
+  else               { bar.classList.remove('show'); }
+}
+
+function bulkDelete() {
+  if (!confirm(`Delete ${selected.size} user(s)?`)) return;
+  users = users.filter(u => !selected.has(u.id));
+  selected.clear(); applyFilters();
+  toast('🗑', `Deleted ${selected.size || '...'} users`, 'var(--red)');
+}
+
+function bulkStatus(s) {
+  users.forEach(u => { if (selected.has(u.id)) u.status = s; });
+  selected.clear(); applyFilters();
+  toast('✓', `Status updated to "${s}"`, 'var(--green)');
+}
+
+// ─── CRUD ────────────────────────────────────────────────────────────────────
+function openModal(user=null) {
+  editingId = user ? user.id : null;
+  document.getElementById('modalTitle').textContent = user ? 'Edit User' : 'Add New User';
+  document.getElementById('fFirst').value  = user ? user.first  : '';
+  document.getElementById('fLast').value   = user ? user.last   : '';
+  document.getElementById('fEmail').value  = user ? user.email  : '';
+  document.getElementById('fRole').value   = user ? user.role   : 'Viewer';
+  document.getElementById('fStatus').value = user ? user.status : 'active';
+  document.getElementById('fDept').value   = user ? user.dept   : 'Engineering';
+  document.getElementById('fPhone').value  = user ? user.phone  : '';
+  document.getElementById('fAddr').value   = user ? user.addr   : '';
+  document.getElementById('formOverlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('formOverlay').classList.remove('open'); }
+
+function saveUser() {
+  const first = document.getElementById('fFirst').value.trim();
+  const last  = document.getElementById('fLast').value.trim();
+  const email = document.getElementById('fEmail').value.trim();
+  if (!first||!last||!email) { toast('⚠', 'Name and email are required', 'var(--yellow)'); return; }
+  if (!/\S+@\S+\.\S+/.test(email)) { toast('⚠', 'Invalid email address', 'var(--yellow)'); return; }
+
+  const isDup = users.some(u => u.email===email && u.id!==editingId);
+  if (isDup) { toast('⚠', 'Email already exists', 'var(--yellow)'); return; }
+
+  const data = {
+    first, last, email,
+    role:   document.getElementById('fRole').value,
+    status: document.getElementById('fStatus').value,
+    dept:   document.getElementById('fDept').value,
+    phone:  document.getElementById('fPhone').value,
+    addr:   document.getElementById('fAddr').value,
+  };
+
+  if (editingId) {
+    const idx = users.findIndex(u=>u.id===editingId);
+    users[idx] = { ...users[idx], ...data };
+    toast('✎', 'User updated successfully', 'var(--accent)');
+  } else {
+    users.push({ id: nextId++, ...data, joined: new Date().toISOString().split('T')[0] });
+    toast('＋', 'User added successfully', 'var(--green)');
+  }
+  closeModal(); applyFilters();
+}
+
+function editUser(id) { openModal(users.find(u=>u.id===id)); }
+
+function deleteUser(id) {
+  const u = users.find(u=>u.id===id);
+  if (!confirm(`Delete ${u.first} ${u.last}?`)) return;
+  users = users.filter(u=>u.id!==id);
+  selected.delete(id);
+  applyFilters();
+  toast('🗑', `${u.first} ${u.last} deleted`, 'var(--red)');
+}
+
+function viewUser(id) {
+  const u = users.find(u=>u.id===id);
+  const init = (u.first[0]+u.last[0]).toUpperCase();
+  const col   = colorOf(u.first);
+  const dj    = new Date(u.joined).toLocaleDateString('en-IN',{dateStyle:'long'});
+  document.getElementById('viewContent').innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px">
+      <div class="avatar" style="width:52px;height:52px;font-size:1.2rem;background:${col}22;color:${col}">${init}</div>
+      <div>
+        <div style="font-family:var(--font-head);font-size:1.15rem;font-weight:700">${u.first} ${u.last}</div>
+        <div style="color:var(--muted);font-size:.8rem">${u.email}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:4px">
+      <span class="role-badge role-${u.role}">${u.role}</span>
+      <span class="badge ${u.status}"><span class="badge-dot"></span>${u.status}</span>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-item"><div class="detail-label">Department</div><div class="detail-val">${u.dept}</div></div>
+      <div class="detail-item"><div class="detail-label">Phone</div><div class="detail-val">${u.phone||'—'}</div></div>
+      <div class="detail-item"><div class="detail-label">Location</div><div class="detail-val">${u.addr||'—'}</div></div>
+      <div class="detail-item"><div class="detail-label">Joined</div><div class="detail-val">${dj}</div></div>
+      <div class="detail-item"><div class="detail-label">User ID</div><div class="detail-val">#${String(u.id).padStart(4,'0')}</div></div>
+    </div>`;
+  document.getElementById('viewOverlay').classList.add('open');
+}
+
+function closeView() { document.getElementById('viewOverlay').classList.remove('open'); }
+
+// ─── TOAST ──────────────────────────────────────────────────────────────────
+function toast(icon, msg, color='var(--accent)') {
+  const el = document.createElement('div');
+  el.className = 'toast-item';
+  el.style.borderLeftColor = color;
+  el.style.borderLeftWidth = '3px';
+  el.innerHTML = `<span class="toast-icon">${icon}</span><span>${msg}</span>`;
+  document.getElementById('toast').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ─── CLOSE ON BACKDROP ──────────────────────────────────────────────────────
+document.getElementById('formOverlay').addEventListener('click', e => { if (e.target===e.currentTarget) closeModal(); });
+document.getElementById('viewOverlay').addEventListener('click', e => { if (e.target===e.currentTarget) closeView(); });
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+applyFilters();
+</script>
+</body>
+</html>
